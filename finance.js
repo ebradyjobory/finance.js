@@ -68,6 +68,40 @@ Finance.prototype.IRR = function(cfs) {
   return Math.round(seekZero(npv) * 100) / 100;
 };
 
+// Modified Internal Rate of Return (MIRR)
+Finance.prototype.MIRR = function(cashFlows, financeRate, reinvestRate) {
+  var n = cashFlows.length - 1;
+
+  var pvNegative = 0;
+  var fvPositive = 0;
+
+  for (var i = 0; i < cashFlows.length; i++) {
+
+    if (cashFlows[i] < 0) {
+      pvNegative += cashFlows[i] /
+        Math.pow(1 + financeRate / 100, i);
+    }
+
+    if (cashFlows[i] > 0) {
+      fvPositive += cashFlows[i] *
+        Math.pow(1 + reinvestRate / 100, n - i);
+    }
+  }
+
+  if (pvNegative === 0) {
+    throw new Error('MIRR requires at least one negative cash flow');
+  }
+
+  var mirr =
+    Math.pow(
+      fvPositive / Math.abs(pvNegative),
+      1 / n
+    ) - 1;
+
+  return Math.round(mirr * 10000) / 100;
+};
+
+
 // Payback Period (PP)
 Finance.prototype.PP = function(numOfPeriods, cfs) {
   // for even cash flows
