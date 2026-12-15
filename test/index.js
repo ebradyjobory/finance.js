@@ -123,6 +123,18 @@ describe('FinanceJS', function() {
   it('should compute XIRR', function() {
     cal.XIRR([-1000, -100, 1200],[new Date(2015, 11, 1 ), new Date(2016, 7, 1 ), new Date(2016, 7, 19 )],0 ).should.equal(14.11);
   });
+  it('should compute negative XIRR without crossing -100 percent', function() {
+    var start = new Date(Date.UTC(2021, 0, 1));
+    var end = new Date(Date.UTC(2023, 0, 1));
+    cal.XIRR([-100, 30], [start, end]).should.equal(-45.23);
+    cal.XIRR([-100, 20], [start, end]).should.equal(-55.28);
+    cal.XIRR([-100, 40], [start, new Date(Date.UTC(2022, 0, 1))]).should.equal(-60);
+    cal.XIRR([-100, 100], [start, end]).should.equal(0);
+  });
+  it('should distinguish XIRR failure from a break-even return', function() {
+    var start = new Date(Date.UTC(2021, 0, 1));
+    isNaN(cal.XIRR([-100, 50], [start, start])).should.equal(true);
+  });
   it('should compute CAPM', function() {
     cal.CAPM(2, 2, 10).should.equal(0.18);
   });
