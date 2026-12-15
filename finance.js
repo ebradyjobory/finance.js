@@ -216,8 +216,9 @@ Finance.prototype.XIRR = function(cfs, dts, guess) {
 
   guess = !!guess ? guess : 0;
 
-  var limit = 100; //loop limit
-  var guess_last;
+  var tolerance = cfs.reduce(function(sum, flow) {
+    return sum + Math.abs(flow);
+  }, 0) * 1e-12;
   var durs = [];
 
   durs.push(0);
@@ -227,16 +228,17 @@ Finance.prototype.XIRR = function(cfs, dts, guess) {
     durs.push(durYear(dts[0], dts[i]));
   }
 
-  do {
-    guess_last = guess;
-    guess = guess_last - sumEq(cfs, durs, guess_last);
-    limit--;
-
-  }while(guess_last.toFixed(5) != guess.toFixed(5) && limit > 0);
-
-  var xirr = guess_last.toFixed(5) != guess.toFixed(5) ? null : guess*100;
-
-  return Math.round(xirr * 100) / 100;
+  for (var attempt = 0; attempt < 100 && guess > -1 && isFinite(guess); attempt++) {
+    var equation = sumEq(cfs, durs, guess);
+    if (Math.abs(equation.value) <= tolerance) {
+      return Math.round(guess * 10000) / 100;
+    }
+    var step = equation.value / equation.derivative;
+    if (!isFinite(step)) break;
+    // Bisect the distance to -100% if Newton leaves the valid domain.
+    guess = guess - step <= -1 ? (guess - 1) / 2 : guess - step;
+  }
+  return NaN;
 }
 
 //CAPM calculates expected return of an asset.
@@ -262,7 +264,7 @@ function sumEq(cfs, durs, guess) {
   for ( i = 0; i < cfs.length; i++) {
     sum_fdx = sum_fdx + (-cfs[i] * durs[i] * Math.pow(1 + guess, -1 - durs[i]));
   }
-  return sum_fx / sum_fdx;
+  return { value: sum_fx, derivative: sum_fdx };
 }
 
 //Returns duration in years between two dates
