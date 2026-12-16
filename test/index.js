@@ -42,6 +42,12 @@ describe('FinanceJS', function() {
     cal.PP(0, -105, 25).should.equal(4.2);
   });
 
+  it('returns the first exact payback year even if later flows follow', function() {
+    cal.PP(2, -100, 40, 60).should.equal(2);
+    cal.PP(4, -100, 40, 60, 0, 20).should.equal(2);
+    cal.PP(2, -100, 50, 80).should.equal(1.375);
+  });
+
   it('should compute PP for uneven cash flows', function() {
     var pp = cal.PP(5, -50, 10, 13, 16, 19, 22);
     (pp).should.be.within(3.3, 3.6);

@@ -79,6 +79,9 @@ Finance.prototype.PP = function(numOfPeriods, cfs) {
   var yearsCounter = 1;
   for (i = 2; i < arguments.length; i++) {
     cumulativeCashFlow += arguments[i];
+    if (cumulativeCashFlow === 0) {
+      return yearsCounter;
+    }
     if (cumulativeCashFlow > 0) {
       yearsCounter += (cumulativeCashFlow - arguments[i]) / arguments[i];
       return yearsCounter;
