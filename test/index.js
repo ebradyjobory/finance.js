@@ -71,6 +71,21 @@ describe('FinanceJS', function() {
     cal.AM(20000, 7.5, 60, 1, 1).should.equal(398.27);
   });
 
+  it('should divide the principal evenly for interest-free loans', function() {
+    cal.AM(12000, 0, 1).should.equal(1000);
+    cal.AM(12000, 0, 12, 1, 1).should.equal(1000);
+    cal.AM(100, 0, 3, 1).should.equal(33.33);
+    cal.PMT(0, 12, 12000).should.equal(-1000);
+    cal.PMT(0, 3, -100).should.equal(33.33);
+  });
+
+  it('should keep payments accurate when the rate is close to zero', function() {
+    cal.AM(12000, 1e-12, 1, 0).should.equal(1000);
+    cal.AM(12000, 1e-13, 12, 1, 1).should.equal(1000);
+    cal.PMT(1e-12 / 12, 12, 12000).should.equal(-1000);
+    cal.PMT(1e-13 / 12, 12, 12000).should.equal(-1000);
+  });
+
   it('should compute PI', function() {
     // rate, initial investment, and cash flows
     cal.PI(10, -40000, 18000, 12000, 10000, 9000, 6000).should.equal(1.09);
