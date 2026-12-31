@@ -94,34 +94,33 @@ Finance.prototype.ROI = function(cf0, earnings) {
   return Math.round(roi * 100) / 100;
 };
 
+// Payment at the end of each period, before rounding to cents.
+function paymentAmount(principal, rate, periods) {
+  if (rate === 0 && periods > 0) {
+    return principal / periods;
+  }
+  // Avoid losing small rates in 1 + rate and in the subtraction from 1.
+  var discount = rate > -1 && Math.log1p && Math.expm1
+    ? -Math.expm1(-periods * Math.log1p(rate))
+    : 1 - Math.pow(1 + rate, -periods);
+  return principal * rate / discount;
+}
+
 // Amortization
 Finance.prototype.AM = function (principal, rate, period, yearOrMonth, payAtBeginning) {
-  var numerator, denominator, am;
-  var ratePerPeriod = rate / 12 / 100;
-
-  // for inputs in years
+  var periods, ratePerPeriod = rate / 12 / 100;
   if (!yearOrMonth) {
-    numerator = buildNumerator(period * 12);
-    denominator = Math.pow((1 + ratePerPeriod), period * 12) - 1;
-
-    // for inputs in months
+    periods = period * 12;
   } else if (yearOrMonth === 1) {
-    numerator = buildNumerator(period)
-    denominator = Math.pow((1 + ratePerPeriod), period) - 1;
-
+    periods = period;
   } else {
     console.log('not defined');
   }
-  am = principal * (numerator / denominator);
-  return Math.round(am * 100) / 100;
-
-  function buildNumerator(numInterestAccruals) {
-    if (payAtBeginning) {
-      //if payments are made in the beginning of the period, then interest shouldn't be calculated for first period
-      numInterestAccruals -= 1;
-    }
-    return ratePerPeriod * Math.pow((1 + ratePerPeriod), numInterestAccruals);
+  var am = paymentAmount(principal, ratePerPeriod, periods);
+  if (payAtBeginning) {
+    am /= 1 + ratePerPeriod;
   }
+  return Math.round(am * 100) / 100;
 };
 
 // Profitability Index (PI)
@@ -191,8 +190,7 @@ Finance.prototype.WACC = function(marketValueOfEquity, marketValueOfDebt, costOf
  * @see http://www.financeformulas.net/Loan_Payment_Formula.html
  */
 Finance.prototype.PMT = function (rate, numOfPayments, principal) {
-  var rate = rate/100, pmt;
-  pmt = -(principal * rate) / (1 - Math.pow(1 + rate, -numOfPayments))
+  var pmt = paymentAmount(-principal, rate / 100, numOfPayments);
   return Math.round(pmt * 100) / 100;
 };
 
